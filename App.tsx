@@ -4,105 +4,39 @@ import {
   StatusBar,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
   useColorScheme,
-  Alert,
+  ScrollView,
+  FlatList,
 } from 'react-native';
 
-type Player = 'X' | 'O' | null;
+interface Todo {
+  id: string;
+  text: string;
+}
 
 function App(): React.JSX.Element {
   const isDarkMode = useColorScheme() === 'dark';
-  const [board, setBoard] = useState<Player[]>(Array(9).fill(null));
-  const [isXNext, setIsXNext] = useState<boolean>(true);
-  const [gameOver, setGameOver] = useState<boolean>(false);
+  const [todos, setTodos] = useState<Todo[]>([]);
+  const [inputText, setInputText] = useState<string>('');
 
-  const calculateWinner = (squares: Player[]): Player => {
-    const lines = [
-      [0, 1, 2],
-      [3, 4, 5],
-      [6, 7, 8],
-      [0, 3, 6],
-      [1, 4, 7],
-      [2, 5, 8],
-      [0, 4, 8],
-      [2, 4, 6],
-    ];
-
-    for (let i = 0; i < lines.length; i++) {
-      const [a, b, c] = lines[i];
-      if (squares[a] && squares[a] === squares[b] && squares[a] === squares[c]) {
-        return squares[a];
-      }
-    }
-    return null;
-  };
-
-  const handleClick = (index: number) => {
-    if (gameOver || board[index]) {
+  const addTodo = () => {
+    if (inputText.trim() === '') {
       return;
     }
-
-    const newBoard = [...board];
-    newBoard[index] = isXNext ? 'X' : 'O';
-    setBoard(newBoard);
-    setIsXNext(!isXNext);
-
-    const winner = calculateWinner(newBoard);
-    if (winner) {
-      setGameOver(true);
-      Alert.alert('Game Over!', `${winner} wins!`, [
-        {
-          text: 'Play Again',
-          onPress: resetGame,
-        },
-      ]);
-    } else if (newBoard.every(square => square !== null)) {
-      setGameOver(true);
-      Alert.alert('Game Over!', "It's a draw!", [
-        {
-          text: 'Play Again',
-          onPress: resetGame,
-        },
-      ]);
-    }
+    const newTodo: Todo = {
+      id: Date.now().toString(),
+      text: inputText.trim(),
+    };
+    setTodos([...todos, newTodo]);
+    setInputText('');
   };
 
-  const resetGame = () => {
-    setBoard(Array(9).fill(null));
-    setIsXNext(true);
-    setGameOver(false);
+  const deleteTodo = (id: string) => {
+    setTodos(todos.filter(todo => todo.id !== id));
   };
-
-  const renderSquare = (index: number) => {
-    return (
-      <TouchableOpacity
-        style={[
-          styles.square,
-          board[index] && styles.squareFilled,
-          isDarkMode ? styles.squareDark : styles.squareLight,
-        ]}
-        onPress={() => handleClick(index)}
-        disabled={gameOver || board[index] !== null}>
-        <Text
-          style={[
-            styles.squareText,
-            board[index] === 'X' && styles.xText,
-            board[index] === 'O' && styles.oText,
-          ]}>
-          {board[index]}
-        </Text>
-      </TouchableOpacity>
-    );
-  };
-
-  const winner = calculateWinner(board);
-  const status = winner
-    ? `Winner: ${winner}`
-    : board.every(square => square !== null)
-    ? "It's a draw!"
-    : `Next player: ${isXNext ? 'X' : 'O'}`;
 
   const backgroundStyle = {
     backgroundColor: isDarkMode ? '#1a1a1a' : '#f5f5f5',
@@ -113,6 +47,24 @@ function App(): React.JSX.Element {
     color: isDarkMode ? '#ffffff' : '#000000',
   };
 
+  const renderTodo = ({item}: {item: Todo}) => (
+    <View
+      style={[
+        styles.todoItem,
+        isDarkMode ? styles.todoItemDark : styles.todoItemLight,
+      ]}>
+      <Text style={[styles.todoText, textColor]}>{item.text}</Text>
+      <TouchableOpacity
+        style={[
+          styles.deleteButton,
+          isDarkMode ? styles.deleteButtonDark : styles.deleteButtonLight,
+        ]}
+        onPress={() => deleteTodo(item.id)}>
+        <Text style={styles.deleteButtonText}>Delete</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
   return (
     <SafeAreaView style={[backgroundStyle, styles.container]}>
       <StatusBar
@@ -120,45 +72,45 @@ function App(): React.JSX.Element {
         backgroundColor={backgroundStyle.backgroundColor}
       />
       <View style={styles.content}>
-        <Text style={[styles.title, textColor]}>Tic Tac Toe</Text>
-        <Text style={[styles.status, textColor]}>{status}</Text>
+        <Text style={[styles.title, textColor]}>Todo List</Text>
 
-        <View
-          style={[
-            styles.board,
-            isDarkMode ? styles.boardDark : styles.boardLight,
-          ]}>
-          <View style={styles.row}>
-            {renderSquare(0)}
-            {renderSquare(1)}
-            {renderSquare(2)}
-          </View>
-          <View style={styles.row}>
-            {renderSquare(3)}
-            {renderSquare(4)}
-            {renderSquare(5)}
-          </View>
-          <View style={styles.row}>
-            {renderSquare(6)}
-            {renderSquare(7)}
-            {renderSquare(8)}
-          </View>
+        <View style={styles.inputContainer}>
+          <TextInput
+            style={[
+              styles.input,
+              isDarkMode ? styles.inputDark : styles.inputLight,
+              textColor,
+            ]}
+            placeholder="Add a new todo..."
+            placeholderTextColor={isDarkMode ? '#888' : '#999'}
+            value={inputText}
+            onChangeText={setInputText}
+            onSubmitEditing={addTodo}
+          />
+          <TouchableOpacity
+            style={[
+              styles.addButton,
+              isDarkMode ? styles.addButtonDark : styles.addButtonLight,
+            ]}
+            onPress={addTodo}>
+            <Text style={styles.addButtonText}>Add</Text>
+          </TouchableOpacity>
         </View>
 
-        <TouchableOpacity
-          style={[
-            styles.resetButton,
-            isDarkMode ? styles.resetButtonDark : styles.resetButtonLight,
-          ]}
-          onPress={resetGame}>
-          <Text
-            style={[
-              styles.resetButtonText,
-              isDarkMode ? styles.resetButtonTextDark : styles.resetButtonTextLight,
-            ]}>
-            Reset Game
-          </Text>
-        </TouchableOpacity>
+        <View style={styles.listContainer}>
+          {todos.length === 0 ? (
+            <Text style={[styles.emptyText, textColor]}>
+              No todos yet. Add one above!
+            </Text>
+          ) : (
+            <FlatList
+              data={todos}
+              renderItem={renderTodo}
+              keyExtractor={item => item.id}
+              showsVerticalScrollIndicator={false}
+            />
+          )}
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -170,28 +122,65 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
     padding: 20,
   },
   title: {
     fontSize: 36,
     fontWeight: 'bold',
-    marginBottom: 10,
+    marginBottom: 20,
     textAlign: 'center',
   },
-  status: {
-    fontSize: 20,
-    marginBottom: 30,
+  inputContainer: {
+    flexDirection: 'row',
+    marginBottom: 20,
+    gap: 10,
+  },
+  input: {
+    flex: 1,
+    height: 50,
+    borderRadius: 10,
+    paddingHorizontal: 15,
+    fontSize: 16,
+    borderWidth: 1,
+  },
+  inputLight: {
+    backgroundColor: '#ffffff',
+    borderColor: '#e0e0e0',
+  },
+  inputDark: {
+    backgroundColor: '#2a2a2a',
+    borderColor: '#444',
+  },
+  addButton: {
+    paddingHorizontal: 25,
+    paddingVertical: 15,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addButtonLight: {
+    backgroundColor: '#2196F3',
+  },
+  addButtonDark: {
+    backgroundColor: '#1976D2',
+  },
+  addButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
     fontWeight: '600',
-    textAlign: 'center',
   },
-  board: {
-    borderRadius: 12,
-    padding: 10,
-    marginBottom: 30,
+  listContainer: {
+    flex: 1,
   },
-  boardLight: {
+  todoItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 15,
+    borderRadius: 10,
+    marginBottom: 10,
+  },
+  todoItemLight: {
     backgroundColor: '#ffffff',
     shadowColor: '#000',
     shadowOffset: {
@@ -199,10 +188,10 @@ const styles = StyleSheet.create({
       height: 2,
     },
     shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 5,
+    shadowRadius: 4,
+    elevation: 3,
   },
-  boardDark: {
+  todoItemDark: {
     backgroundColor: '#2a2a2a',
     shadowColor: '#000',
     shadowOffset: {
@@ -210,64 +199,35 @@ const styles = StyleSheet.create({
       height: 2,
     },
     shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 5,
+    shadowRadius: 4,
+    elevation: 3,
   },
-  row: {
-    flexDirection: 'row',
+  todoText: {
+    flex: 1,
+    fontSize: 16,
+    marginRight: 10,
   },
-  square: {
-    width: 100,
-    height: 100,
-    borderWidth: 2,
-    borderColor: '#ddd',
-    alignItems: 'center',
-    justifyContent: 'center',
-    margin: 2,
+  deleteButton: {
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 8,
   },
-  squareLight: {
-    backgroundColor: '#ffffff',
-    borderColor: '#e0e0e0',
+  deleteButtonLight: {
+    backgroundColor: '#f44336',
   },
-  squareDark: {
-    backgroundColor: '#2a2a2a',
-    borderColor: '#444',
+  deleteButtonDark: {
+    backgroundColor: '#d32f2f',
   },
-  squareFilled: {
-    backgroundColor: '#f0f0f0',
-  },
-  squareText: {
-    fontSize: 48,
-    fontWeight: 'bold',
-  },
-  xText: {
-    color: '#4CAF50',
-  },
-  oText: {
-    color: '#f44336',
-  },
-  resetButton: {
-    paddingHorizontal: 30,
-    paddingVertical: 15,
-    borderRadius: 25,
-    minWidth: 150,
-    alignItems: 'center',
-  },
-  resetButtonLight: {
-    backgroundColor: '#2196F3',
-  },
-  resetButtonDark: {
-    backgroundColor: '#1976D2',
-  },
-  resetButtonText: {
-    fontSize: 18,
+  deleteButtonText: {
+    color: '#ffffff',
+    fontSize: 14,
     fontWeight: '600',
   },
-  resetButtonTextLight: {
-    color: '#ffffff',
-  },
-  resetButtonTextDark: {
-    color: '#ffffff',
+  emptyText: {
+    textAlign: 'center',
+    fontSize: 16,
+    marginTop: 50,
+    opacity: 0.6,
   },
 });
 
