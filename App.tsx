@@ -15,6 +15,7 @@ import {
 interface Todo {
   id: string;
   text: string;
+  completed: boolean;
 }
 
 function App(): React.JSX.Element {
@@ -29,9 +30,18 @@ function App(): React.JSX.Element {
     const newTodo: Todo = {
       id: Date.now().toString(),
       text: inputText.trim(),
+      completed: false,
     };
     setTodos([...todos, newTodo]);
     setInputText('');
+  };
+
+  const toggleTodo = (id: string) => {
+    setTodos(
+      todos.map(todo =>
+        todo.id === id ? {...todo, completed: !todo.completed} : todo,
+      ),
+    );
   };
 
   const deleteTodo = (id: string) => {
@@ -52,8 +62,28 @@ function App(): React.JSX.Element {
       style={[
         styles.todoItem,
         isDarkMode ? styles.todoItemDark : styles.todoItemLight,
+        item.completed && styles.todoItemCompleted,
       ]}>
-      <Text style={[styles.todoText, textColor]}>{item.text}</Text>
+      <TouchableOpacity
+        style={styles.todoContent}
+        onPress={() => toggleTodo(item.id)}>
+        <View
+          style={[
+            styles.checkbox,
+            item.completed && styles.checkboxChecked,
+            isDarkMode ? styles.checkboxDark : styles.checkboxLight,
+          ]}>
+          {item.completed && <Text style={styles.checkmark}>✓</Text>}
+        </View>
+        <Text
+          style={[
+            styles.todoText,
+            textColor,
+            item.completed && styles.todoTextCompleted,
+          ]}>
+          {item.text}
+        </Text>
+      </TouchableOpacity>
       <TouchableOpacity
         style={[
           styles.deleteButton,
@@ -180,6 +210,41 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     marginBottom: 10,
   },
+  todoItemCompleted: {
+    opacity: 0.6,
+  },
+  todoContent: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 10,
+  },
+  checkbox: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    marginRight: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxLight: {
+    borderColor: '#2196F3',
+    backgroundColor: 'transparent',
+  },
+  checkboxDark: {
+    borderColor: '#1976D2',
+    backgroundColor: 'transparent',
+  },
+  checkboxChecked: {
+    backgroundColor: '#4CAF50',
+    borderColor: '#4CAF50',
+  },
+  checkmark: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
   todoItemLight: {
     backgroundColor: '#ffffff',
     shadowColor: '#000',
@@ -205,7 +270,9 @@ const styles = StyleSheet.create({
   todoText: {
     flex: 1,
     fontSize: 16,
-    marginRight: 10,
+  },
+  todoTextCompleted: {
+    textDecorationLine: 'line-through',
   },
   deleteButton: {
     paddingHorizontal: 15,
